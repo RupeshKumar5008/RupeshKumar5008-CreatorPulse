@@ -36,6 +36,7 @@ for(let [kind,selector] of Object.entries(agencyForms)){
 async function draftIdeas(mode){
  let brief=$('#ideaBrief').value.trim();
  if(!brief){message('Enter a creator brief first.');return}
+ if(mode==='ai'&&!state.ai_configured){page('settings');message('Live AI requires an OpenAI API key. Draft ideas works locally.');return}
  if(mode==='ai'&&!$('#ideaConsent').checked){$('#ideaConsentLabel').hidden=false;message('Confirm permission to send the brief to OpenAI.');return}
  let d=await request('ideas',{brief,language:$('#ideaLanguage').value,mode,consent:mode==='ai'&&$('#ideaConsent').checked});
  let root=$('#ideaDrafts');root.replaceChildren();

@@ -12,7 +12,8 @@ function render(){
  let c=channel(),sel=$('#channelSelect');sel.replaceChildren();state.channels.forEach(x=>{let o=el('option',x.name+' · '+x.platform);o.value=x.id;sel.append(o)});sel.value=selected;
  $('#empty').hidden=!!c;$('#dashboard').hidden=!c;$('.toolbar label').hidden=!c;
  $('#aiStatus').textContent=state.ai_configured?'AI configured · '+state.model:'AI unavailable until an API key is configured.';
- $('#ai').disabled=!state.ai_configured;$('#ai').title=state.ai_configured?'Generate an AI report':'Configure an API key in Settings';
+ $('#ai').disabled=false;$('#ai').title=state.ai_configured?'Generate an AI report':'Configure an API key in Settings';
+ $('#aiNotice').textContent=state.ai_configured?'OpenAI is configured. AI requests may incur charges.':'Live AI is not configured. Generate analysis works locally. Open Settings for AI setup.';
  $('#consentLabel').hidden=true;$('#consent').checked=false;
  $('#kpis').replaceChildren();$('#chart').replaceChildren();$('#result').replaceChildren();
  if(c){
@@ -41,8 +42,8 @@ function reportView(r,container,exportButton){
 $('#channelSelect').onchange=e=>{selected=e.target.value;render()};
 $('#demo').onclick=()=>run(async()=>{let d=await request('demo',{});selected=d.id;await refresh();message('Demo channel loaded.')});
 $('#import').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);run(async()=>{let d=await request('channel',{name:f.get('name'),platform:f.get('platform'),csv:await f.get('csv').text()});selected=d.id;await refresh();e.target.reset();page('overview');message('Channel imported.')})};
-async function generate(mode){if(!channel())return;let b=mode==='ai'?$('#ai'):$('#local');b.disabled=true;message('Generating report…');try{await request('report',{channel_id:selected,mode,language:$('#language').value,consent:mode==='ai'&&$('#consent').checked});await refresh();message('Report saved.')}finally{b.disabled=mode==='ai'&&!state.ai_configured}}
+async function generate(mode){if(!channel())return;let b=mode==='ai'?$('#ai'):$('#local');b.disabled=true;message('Generating report…');try{await request('report',{channel_id:selected,mode,language:$('#language').value,consent:mode==='ai'&&$('#consent').checked});await refresh();message('Report saved.')}finally{b.disabled=false}}
 $('#local').onclick=()=>run(()=>generate('local'));
-$('#ai').onclick=()=>{if($('#consentLabel').hidden){$('#consentLabel').hidden=false;message('Confirm permission, then select Generate with AI again.');return}if(!$('#consent').checked){message('Please confirm permission first.');return}run(()=>generate('ai'))};
+$('#ai').onclick=()=>{if(!state.ai_configured){page('settings');message('Live AI requires an OpenAI API key. Local analysis is available from Overview.');return}if($('#consentLabel').hidden){$('#consentLabel').hidden=false;message('Confirm permission, then select Generate with AI again.');return}if(!$('#consent').checked){message('Please confirm permission first.');return}run(()=>generate('ai'))};
 run(refresh);
 $('#portalImport').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);run(async()=>{let d=await request('portal-import',{csv:await f.get('csv').text()});await refresh();e.target.reset();message(d.count+' submissions imported.')})};
