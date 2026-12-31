@@ -1,3 +1,55 @@
 # CreatorPulse
 
-Creator analytics Studio and submission portal.
+Creator analytics workspace for reviewing channel performance and preparing measurable growth experiments.
+
+## Components
+
+| Component | Purpose | Run locally |
+| --- | --- | --- |
+| Studio | Channel library, performance charts, local and AI recommendations, saved reports and exports | `python3 studio/app.py` |
+| Portal | Voluntary CSV submissions, individual reports and aggregate statistics | `python3 portal/server.py` |
+| Tests | Studio analysis checks | `python3 -m unittest discover -s tests -v` |
+
+Studio opens at http://127.0.0.1:8767 and Portal at http://127.0.0.1:8766.
+
+## Quick start
+
+Use Python 3.10 or newer. From the repository root run the Studio command above and select **Load demo**. To import a creator, open Channels and download the CSV template. Use comparable measurement windows across videos.
+
+## AI reports
+
+Create a Python virtual environment and install the Studio requirements.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r studio/requirements.txt
+python studio/app.py
+```
+
+Set `OPENAI_API_KEY` in the environment before starting Studio. Optionally set `OPENAI_MODEL` to a model available to your API project. The default is `gpt-4.1-mini`. API usage may incur charges. Choose **Generate with AI** and confirm permission to send dates and numeric metrics. Channel names and titles are excluded from the model request. Local analysis works without an API key.
+
+Reports include evidence, a proposed action, a measurement plan and limitations. Review recommendations before sharing them.
+
+## Portal and Studio workflow
+
+1. Creators upload a CSV in Portal and consent to storage and aggregate statistics.
+2. Export portal data with `python3 portal/export.py > metrics.csv` using the same database configuration as the portal.
+3. In Studio open Channels and import the portal export.
+4. Generate a report and export it from Reports.
+
+For a hosted PostgreSQL database, install `portal/requirements.txt` and set `DATABASE_URL` in the export environment. Each import creates channel records. Reimporting the same export creates duplicates.
+
+## Hosting the portal
+
+The portal includes a Render Blueprint in `portal/render.yaml`, a Procfile and PostgreSQL support. Use the portal folder as the service root and configure the Blueprint path for your repository layout. Review the hosting and database plans before provisioning. Set DATABASE_URL to a persistent PostgreSQL database. The local Studio is designed for a single operator and is not a public multi-user service.
+
+## Data and limitations
+
+Studio stores data in `studio/studio.sqlite3`. Portal uses local SQLite or PostgreSQL. Back up the relevant database. Publish a privacy notice and establish retention and deletion processes before collecting real creator data. Portal report links expose the submitted titles and metrics to anyone with the link. Creators should remove personal information from titles.
+
+Comparisons use simple averages of earlier and recent videos. Video age, format and outliers can affect results. Recommendations are hypotheses and cannot establish government interference. Social platform account synchronization is not included.
+
+## Project checks
+
+GitHub Actions runs Python compilation, Studio analysis tests and JavaScript syntax checks on pushes and pull requests.
