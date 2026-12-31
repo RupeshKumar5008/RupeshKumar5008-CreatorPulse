@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CreatorPulse Studio</title><link rel="stylesheet" href="/style.css"></head><body>
-<aside><div class="brand"><div class="mark">◈</div><div>CreatorPulse<small>STUDIO</small></div></div><div class="navlabel">WORKSPACE</div><nav><button data-page="overview" class="selected"><i>◫</i> Overview</button><button data-page="channels"><i>◎</i> Channels</button><button data-page="agency"><i>◇</i> Agency</button><button data-page="reports"><i>▤</i> Reports</button><button data-page="settings"><i>◉</i> Settings</button></nav><a class="viewerlink" href="/viewer" target="_blank">▤ Records viewer ↗</a><div class="asidefoot"><span class="avatar">CP</span><div>Studio workspace<small>Local workspace</small></div></div></aside>
+<aside><div class="brand"><div class="mark">◈</div><div>CreatorPulse<small>STUDIO</small></div></div><div class="navlabel">WORKSPACE</div><nav><button data-page="overview" class="selected"><i>◫</i> Overview</button><button data-page="channels"><i>◎</i> Channels</button><button data-page="media"><i>▷</i> Media</button><button data-page="agency"><i>◇</i> Agency</button><button data-page="reports"><i>▤</i> Reports</button><button data-page="settings"><i>◉</i> Settings</button></nav><a class="viewerlink" href="/viewer" target="_blank">▤ Records viewer ↗</a><div class="asidefoot"><span class="avatar">CP</span><div>Studio workspace<small>Local workspace</small></div></div></aside>
 <main><div class="top"><span>Workspace <b>/</b> <span id="crumb">Overview</span></span><span class="status">● Studio online</span></div>
 <div id="message" role="status"></div>
 <section id="overview" class="page"><div class="heading"><div><div class="eyebrow">CREATOR INTELLIGENCE</div><h1>Channel overview</h1><p>Track performance and turn insights into your next content experiment.</p></div><button class="primary" data-page="channels">＋ Add channel</button></div>
@@ -10,6 +10,30 @@
 <p>Generate an action plan from the selected channel’s metrics.</p><label style="max-width:220px">Report language<select id="language"><option value="en">English</option><option value="hi">हिन्दी</option></select></label><div class="actions"><button class="primary" id="local">Generate analysis</button><button class="outline" id="ai">✦ Generate with AI</button></div><label id="consentLabel" hidden><input id="consent" type="checkbox"> I have permission to send these metrics to OpenAI. API charges may apply.</label><div id="result"></div></div></div></section>
 <section id="channels" class="page" hidden><div class="heading"><div><div class="eyebrow">CHANNEL LIBRARY</div><h1>Channels</h1><p>Import analytics for each creator into a separate workspace record.</p></div></div>
 <div class="panel"><h2>Import channel</h2><p>Use the CSV template with at least four videos. Use the same measurement window for each video.</p><a class="outline" href="/sample.csv" download>Download template</a><form id="import"><label>Channel name<input name="name" required maxlength="100" placeholder="e.g. Hindi Tech Academy"></label><label>Platform<select name="platform"><option>YouTube</option><option>Instagram</option><option>Facebook</option><option>Other</option></select></label><label>Analytics CSV<input type="file" name="csv" accept=".csv,text/csv" required></label><button class="primary">Import channel</button></form></div><div class="panel"><h2>Import portal submissions</h2><p>Upload the metrics CSV exported by CreatorPulse Web to create a channel for each submission.</p><form id="portalImport"><label>Portal export<input type="file" name="csv" accept=".csv" required></label><button class="primary">Import submissions</button></form></div><div class="panel"><h2>Channel library</h2><div id="library"></div></div></section>
+<section id="media" class="page" hidden>
+<div class="heading"><div><div class="eyebrow">PUBLISHING WORKSPACE</div><h1>Media library</h1><p>Prepare videos and thumbnails, record published links and track results.</p></div></div>
+<div class="panel"><h2>Upload media</h2><p>Store video and thumbnail files in this local workspace. Maximum 100 MB per file.</p>
+<form id="mediaUpload"><label>Media file<input name="file" type="file" accept="video/mp4,video/quicktime,video/webm,image/png,image/jpeg,image/webp" required></label><button class="primary">Upload file</button></form><div id="assetList" class="assetgrid"></div></div>
+<div class="panel"><h2>Thumbnail studio</h2><p>Choose an uploaded video, pause at a frame and add a title to create a thumbnail.</p>
+<label>Video<select id="thumbVideoSelect"></select></label><video id="thumbVideo" controls style="width:min(100%,480px);display:block"></video>
+<label>Thumbnail title<input id="thumbTitle" maxlength="70" placeholder="Add a short title"></label>
+<div class="actions"><button class="outline" id="captureFrame">Preview frame</button><button class="primary" id="saveFrame" disabled>Save thumbnail</button></div>
+<canvas id="thumbCanvas" width="1280" height="720" style="width:min(100%,480px);display:block;margin-top:12px"></canvas></div>
+<div class="panel"><h2>Publication tracker</h2><p>Prepare a draft here. Publish through your platform, then add the post link and results. Automatic platform publishing is unavailable.</p>
+<form id="publicationForm">
+<label>Channel<select name="channel_id" class="channelOptions" required></select></label>
+<label>Video<select name="video_id" id="videoSelect" required></select></label>
+<label>Thumbnail<select name="thumbnail_id" id="thumbSelect"></select></label>
+<label>Platform<select name="platform"><option>YouTube</option><option>Instagram</option><option>Facebook</option></select></label>
+<label>Title<input name="title" required maxlength="160"></label>
+<label>Description or caption<textarea name="description" rows="3"></textarea></label>
+<label>Linked recommendation idea<select name="idea_id" id="ideaSelect"></select></label>
+<label>Status<select name="status"><option>Draft</option><option>Ready</option><option>Published manually</option><option>Needs review</option></select></label>
+<label>Published post URL<input name="url" type="url" placeholder="https://"></label>
+<div class="metricinputs"><label>Views<input name="views" type="number" min="0" value="0"></label><label>Likes<input name="likes" type="number" min="0" value="0"></label><label>Shares<input name="shares" type="number" min="0" value="0"></label><label>Subscribers gained<input name="subscribers" type="number" min="0" value="0"></label></div>
+<label>Notes<input name="notes"></label><button class="primary">Save publication</button></form></div>
+<div class="panel"><h2>Publication history</h2><div id="publicationList"></div></div>
+</section>
 <section id="agency" class="page" hidden>
 <div class="heading"><div><div class="eyebrow">AGENCY OPERATIONS</div><h1>Agency workspace</h1><p>Track prospects, client experiments and delivery economics.</p></div></div>
 <div id="agencyTotals" class="kpis"></div>
@@ -29,4 +53,4 @@
 </section>
 <section id="reports" class="page" hidden><div class="heading"><div><div class="eyebrow">REPORT LIBRARY</div><h1>Saved reports</h1><p>Review previous recommendations and export an action plan.</p></div></div><div class="panel" id="reportList"></div><div class="panel" id="reportDetail" hidden></div></section>
 <section id="settings" class="page" hidden><div class="heading"><div><div class="eyebrow">WORKSPACE</div><h1>Settings</h1><p>Review the current analysis configuration.</p></div></div><div class="panel"><h2>AI configuration</h2><p id="aiStatus"></p><p>Set OPENAI_API_KEY in the environment before starting Studio. Optionally set OPENAI_MODEL to a supported model. AI requests send video dates and metrics to OpenAI.</p><p>Local analysis works without an API key.</p></div><div class="panel"><h2>Data storage</h2><p>Channels and reports are saved in studio.sqlite3 in the project folder. Back up this file to retain your workspace.</p></div></section>
-<footer>CreatorPulse Studio · Channel analytics workspace</footer></main><script src="/app.js"></script><script src="/agency.js"></script></body></html>
+<footer>CreatorPulse Studio · Channel analytics workspace</footer></main><script src="/app.js"></script><script src="/agency.js"></script><script src="/media.js"></script></body></html>

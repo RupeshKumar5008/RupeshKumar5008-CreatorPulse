@@ -8,3 +8,4 @@ __pycache__/
 !.env.example
 metrics.csv
 .DS_Store
+media_files/

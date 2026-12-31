@@ -71,3 +71,9 @@ The Agency tab supports the updated business plan.
 Agency records remain in the local Studio database. Prices and milestones are planning assumptions. Review generated Hindi and AI recommendations before sharing them with clients.
 
 Content planning also supports English and Hindi draft concepts, with optional OpenAI generation after permission to send the brief. Save and review ideas in the Agency tab. Comparable creator research records capture public references, observations and takeaways. Drafts are starting points for human review.
+
+## Media workspace
+
+The Media tab stores local video and image files up to 100 MB each. Preview a video, pause at a frame, add a title and save a PNG thumbnail. Create a publication record with a channel, platform, media, caption and optional linked idea. After publishing on the platform, record its URL and update views, likes, shares and subscribers gained.
+
+Publishing status and metrics are entered manually. Social account connections, automatic publishing, account login and subscription billing are not implemented. Studio is for local use. Back up both studio.sqlite3 and the studio/media_files directory to retain media.

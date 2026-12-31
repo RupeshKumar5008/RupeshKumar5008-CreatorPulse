@@ -6,7 +6,7 @@ function page(id){document.querySelectorAll('.page').forEach(e=>e.hidden=e.id!==
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
 async function request(path,body){let r=await fetch('/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}
 async function run(f){try{await f()}catch(e){message(e.message)}}
-async function refresh(){state=await request('state');if(typeof renderAgency==='function')renderAgency();if(!state.channels.some(c=>c.id===selected))selected=state.channels[0]?.id||'';render()}
+async function refresh(){state=await request('state');if(typeof renderAgency==='function')renderAgency();if(typeof renderMedia==='function')renderMedia();if(!state.channels.some(c=>c.id===selected))selected=state.channels[0]?.id||'';render()}
 function channel(){return state.channels.find(c=>c.id===selected)}
 function render(){
  let c=channel(),sel=$('#channelSelect');sel.replaceChildren();state.channels.forEach(x=>{let o=el('option',x.name+' · '+x.platform);o.value=x.id;sel.append(o)});sel.value=selected;

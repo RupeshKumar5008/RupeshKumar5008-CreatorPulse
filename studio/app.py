@@ -1,9 +1,10 @@
 import csv, io, json, os, sqlite3, math, statistics, uuid
 import agency
+import media
 from datetime import date, datetime, timezone
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
@@ -20,6 +21,7 @@ def init():
         CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY,channel_id TEXT,created TEXT,mode TEXT,content TEXT);
         """)
         agency.init(c)
+        media.init(c)
 def now(): return datetime.now(timezone.utc).isoformat()
 def parse_csv(text):
     if len(text)>1000000: raise ValueError('CSV is too large.')
@@ -82,23 +84,58 @@ def state():
         channels=[dict(x) for x in c.execute('SELECT * FROM channels ORDER BY created DESC')]
         reports=[dict(x) for x in c.execute('SELECT * FROM reports ORDER BY created DESC')]
         agency_records=agency.list_records(c)
+        media_state=media.state(c)
     for x in channels:
         x['videos']=json.loads(x['videos']);x['metrics']=metrics(x['videos'])
     for x in reports: x['content']=json.loads(x['content'])
-    return dict(channels=channels,reports=reports,agency_records=agency_records,ai_configured=bool(os.environ.get('OPENAI_API_KEY')),model=os.environ.get('OPENAI_MODEL','gpt-4.1-mini'))
+    return dict(channels=channels,reports=reports,agency_records=agency_records,**media_state,ai_configured=bool(os.environ.get('OPENAI_API_KEY')),model=os.environ.get('OPENAI_MODEL','gpt-4.1-mini'))
 class Handler(BaseHTTPRequestHandler):
     def send(self,status,body,typ='application/json'):
         if not isinstance(body,bytes): body=json.dumps(body).encode()
         self.send_response(status);self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     def do_GET(self):
         p=urlparse(self.path).path
+        if p.startswith('/media/'):
+            try:
+                with db() as c: file,mime=media.asset(c,p.rsplit('/',1)[-1])
+                size=file.stat().st_size
+                start,end=0,size-1
+                rg=self.headers.get('Range','')
+                partial=rg.startswith('bytes=') and ',' not in rg
+                if partial:
+                    left,right=rg[6:].split('-',1)
+                    if not left: raise ValueError('Invalid range.')
+                    start=int(left);end=min(int(right) if right else end,end)
+                    if start<0 or start>end: raise ValueError('Invalid range.')
+                self.send_response(206 if partial else 200)
+                self.send_header('Content-Type',mime)
+                self.send_header('Content-Length',str(end-start+1))
+                self.send_header('Accept-Ranges','bytes')
+                if partial: self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+                self.end_headers()
+                with file.open('rb') as f:
+                    f.seek(start); remaining=end-start+1
+                    while remaining:
+                        chunk=f.read(min(65536,remaining))
+                        if not chunk: break
+                        self.wfile.write(chunk); remaining-=len(chunk)
+                return
+            except (ValueError,FileNotFoundError): return self.send(404,{'error':'Media not found.'})
+            except (BrokenPipeError,ConnectionResetError): return
         if p=='/api/state': return self.send(200,state())
-        files={'/agency.js':('static/agency.js','text/javascript'),'/viewer':('static/viewer.html','text/html; charset=utf-8'),'/viewer.js':('static/viewer.js','text/javascript'),'/':('static/index.html','text/html; charset=utf-8'),'/app.js':('static/app.js','text/javascript'),'/style.css':('static/style.css','text/css'),'/sample.csv':('sample.csv','text/csv')}
+        files={'/media.js':('static/media.js','text/javascript'),'/agency.js':('static/agency.js','text/javascript'),'/viewer':('static/viewer.html','text/html; charset=utf-8'),'/viewer.js':('static/viewer.js','text/javascript'),'/':('static/index.html','text/html; charset=utf-8'),'/app.js':('static/app.js','text/javascript'),'/style.css':('static/style.css','text/css'),'/sample.csv':('sample.csv','text/csv')}
         if p in files:
             f,t=files[p]; return self.send(200,(ROOT/f).read_bytes(),t)
         self.send(404,{'error':'Not found'})
     def do_POST(self):
         try:
+            if urlparse(self.path).path=='/api/media-upload':
+                size=int(self.headers.get('Content-Length',0))
+                if size<=0 or size>100*1024*1024: raise ValueError('File must be between 1 byte and 100 MB.')
+                mime=self.headers.get('Content-Type','').split(';')[0]
+                name=parse_qs(urlparse(self.path).query).get('name',['Media'])[0]
+                with db() as c: ident=media.store(c,self.rfile.read(size),mime,name)
+                return self.send(201,{'id':ident})
             size=int(self.headers.get('Content-Length',0))
             if size<=0 or size>1200000: raise ValueError('Invalid request size.')
             d=json.loads(self.rfile.read(size));p=urlparse(self.path).path
@@ -123,6 +160,9 @@ class Handler(BaseHTTPRequestHandler):
                     prepared.append((uuid.uuid4().hex,'Portal '+sid[:8],platform,now(),json.dumps(parse_csv(buf.getvalue()))))
                 with db() as c: c.executemany('INSERT INTO channels VALUES (?,?,?,?,?)',prepared)
                 return self.send(201,{'count':len(prepared)})
+            if p in ['/api/publication','/api/publication-update']:
+                with db() as c: ident=media.save_publication(c,d,update=p.endswith('-update'))
+                return self.send(201,{'id':ident})
             if p=='/api/ideas':
                 language=d.get('language','en')
                 if language not in ['en','hi']: raise ValueError('Invalid language.')
