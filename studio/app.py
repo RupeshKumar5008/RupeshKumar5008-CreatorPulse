@@ -1,4 +1,5 @@
 import csv, io, json, os, sqlite3, math, statistics, uuid
+import agency
 from datetime import date, datetime, timezone
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -18,6 +19,7 @@ def init():
         CREATE TABLE IF NOT EXISTS channels(id TEXT PRIMARY KEY,name TEXT,platform TEXT,created TEXT,videos TEXT);
         CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY,channel_id TEXT,created TEXT,mode TEXT,content TEXT);
         """)
+        agency.init(c)
 def now(): return datetime.now(timezone.utc).isoformat()
 def parse_csv(text):
     if len(text)>1000000: raise ValueError('CSV is too large.')
@@ -53,7 +55,7 @@ def local_report(v):
     if not actions:
         actions=[dict(title='Repeat a strong topic',evidence='The available averages show no declines.',action='Review the most viewed recent videos and plan a related follow-up.',measurement='Compare first seven day views across similar uploads.')]
     return dict(summary='Compare similar uploads over equal time windows. These changes suggest tests for the next publishing cycle.',recommendations=actions[:3],limitations='Simple averages can be influenced by outliers and video age. These metrics cannot establish causation.')
-def ai_report(v):
+def ai_report(v,language="en"):
     from openai import OpenAI
     client=OpenAI(timeout=60,max_retries=1)
     class Schema:
@@ -71,7 +73,7 @@ def ai_report(v):
     # Send metrics only. Video titles are excluded from the model request.
     payload={'metrics':metrics(v),'videos':[{k:x[k] for k in ['date','impressions','views','ctr','avg_seconds']} for x in v]}
     r=client.responses.parse(model=os.environ.get('OPENAI_MODEL','gpt-4.1-mini'),input=[
-      {'role':'system','content':'You are a creator analytics advisor. Use only supplied metrics. Return a concise summary and up to three practical experiments, each with quantitative evidence, action and measurement. Treat correlations as hypotheses. Never infer government interference. Explain data limitations. Do not invent traffic sources or audience attributes.'},
+      {'role':'system','content':('Write the report in Hindi using Devanagari. ' if language=='hi' else 'Write the report in English. ')+'You are a creator analytics advisor. Use only supplied metrics. Return a concise summary and up to three practical experiments, each with quantitative evidence, action and measurement. Treat correlations as hypotheses. Never infer government interference. Explain data limitations. Do not invent traffic sources or audience attributes.'},
       {'role':'user','content':json.dumps(payload)}],text_format=Report)
     if not r.output_parsed: raise ValueError('AI returned no report. Try again.')
     return r.output_parsed.model_dump()
@@ -79,10 +81,11 @@ def state():
     with db() as c:
         channels=[dict(x) for x in c.execute('SELECT * FROM channels ORDER BY created DESC')]
         reports=[dict(x) for x in c.execute('SELECT * FROM reports ORDER BY created DESC')]
+        agency_records=agency.list_records(c)
     for x in channels:
         x['videos']=json.loads(x['videos']);x['metrics']=metrics(x['videos'])
     for x in reports: x['content']=json.loads(x['content'])
-    return dict(channels=channels,reports=reports,ai_configured=bool(os.environ.get('OPENAI_API_KEY')),model=os.environ.get('OPENAI_MODEL','gpt-4.1-mini'))
+    return dict(channels=channels,reports=reports,agency_records=agency_records,ai_configured=bool(os.environ.get('OPENAI_API_KEY')),model=os.environ.get('OPENAI_MODEL','gpt-4.1-mini'))
 class Handler(BaseHTTPRequestHandler):
     def send(self,status,body,typ='application/json'):
         if not isinstance(body,bytes): body=json.dumps(body).encode()
@@ -90,7 +93,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         p=urlparse(self.path).path
         if p=='/api/state': return self.send(200,state())
-        files={'/viewer':('static/viewer.html','text/html; charset=utf-8'),'/viewer.js':('static/viewer.js','text/javascript'),'/':('static/index.html','text/html; charset=utf-8'),'/app.js':('static/app.js','text/javascript'),'/style.css':('static/style.css','text/css'),'/sample.csv':('sample.csv','text/csv')}
+        files={'/agency.js':('static/agency.js','text/javascript'),'/viewer':('static/viewer.html','text/html; charset=utf-8'),'/viewer.js':('static/viewer.js','text/javascript'),'/':('static/index.html','text/html; charset=utf-8'),'/app.js':('static/app.js','text/javascript'),'/style.css':('static/style.css','text/css'),'/sample.csv':('sample.csv','text/csv')}
         if p in files:
             f,t=files[p]; return self.send(200,(ROOT/f).read_bytes(),t)
         self.send(404,{'error':'Not found'})
@@ -120,16 +123,30 @@ class Handler(BaseHTTPRequestHandler):
                     prepared.append((uuid.uuid4().hex,'Portal '+sid[:8],platform,now(),json.dumps(parse_csv(buf.getvalue()))))
                 with db() as c: c.executemany('INSERT INTO channels VALUES (?,?,?,?,?)',prepared)
                 return self.send(201,{'count':len(prepared)})
+            if p=='/api/ideas':
+                language=d.get('language','en')
+                if language not in ['en','hi']: raise ValueError('Invalid language.')
+                use_ai=d.get('mode')=='ai'
+                if use_ai and (not os.environ.get('OPENAI_API_KEY') or d.get('consent') is not True): raise ValueError('AI configuration and permission are required.')
+                try: ideas=agency.generate_ideas(d['brief'][:1000],language,use_ai)
+                except Exception: return self.send(400,{'error':'Idea generation failed. Check the brief or AI configuration.'})
+                return self.send(200,{'ideas':ideas})
+            if p in ['/api/agency','/api/agency-update']:
+                with db() as c: ident=agency.save(c,d,update=p.endswith('-update'))
+                return self.send(201,{'id':ident})
             if p=='/api/report':
                 with db() as c: row=c.execute('SELECT videos FROM channels WHERE id=?',(d['channel_id'],)).fetchone()
                 if not row: raise ValueError('Channel not found.')
-                v=json.loads(row['videos']);mode=d.get('mode','local')
+                v=json.loads(row['videos']);mode=d.get('mode','local');language=d.get('language','en')
+                if language not in ['en','hi']: raise ValueError('Invalid language.')
                 if mode=='ai':
                     if not os.environ.get('OPENAI_API_KEY'): raise ValueError('Configure an OpenAI API key first.')
                     if d.get('consent') is not True: raise ValueError('Confirm the AI data transfer first.')
-                    try: report=ai_report(v)
+                    try: report=ai_report(v,language)
                     except Exception: return self.send(502,{'error':'AI request failed. Check your API configuration and quota, or use local analysis.'})
-                else: mode='local';report=local_report(v)
+                else:
+                    mode='local';report=local_report(v)
+                    if language=='hi': report=agency.hindi_report(report)
                 ident=uuid.uuid4().hex
                 with db() as c: c.execute('INSERT INTO reports VALUES (?,?,?,?,?)',(ident,d['channel_id'],now(),mode,json.dumps(report)))
                 return self.send(201,{'id':ident})

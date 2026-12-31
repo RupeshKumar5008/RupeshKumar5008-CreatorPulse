@@ -1,8 +1,10 @@
 import importlib.util
 import unittest
+import sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'studio'))
 spec=importlib.util.spec_from_file_location('studio',ROOT/'studio'/'app.py')
 studio=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(studio)

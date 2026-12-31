@@ -57,3 +57,17 @@ GitHub Actions runs Python compilation, Studio analysis tests and JavaScript syn
 ## Records viewer
 
 Open http://127.0.0.1:8767/viewer from Studio to browse all saved video records and suggestions. The viewer has a channel filter and refresh control. This is a local display without account authentication. It does not enforce separate user permissions. Studio remains a single operator workspace.
+
+## Agency workspace
+
+The Agency tab supports the updated business plan.
+
+- Track prospects from identification through a paid pilot.
+- Review audit, pilot and monthly package scopes and suggested prices.
+- Record experiments with a hypothesis, action, metric, review date and outcome.
+- Log delivery hours, direct costs and revenue in INR. The summary shows revenue after direct costs and excludes overhead and tax.
+- Choose English or Hindi when generating a report. Local Hindi reports use templates. AI reports request Hindi from the model.
+
+Agency records remain in the local Studio database. Prices and milestones are planning assumptions. Review generated Hindi and AI recommendations before sharing them with clients.
+
+Content planning also supports English and Hindi draft concepts, with optional OpenAI generation after permission to send the brief. Save and review ideas in the Agency tab. Comparable creator research records capture public references, observations and takeaways. Drafts are starting points for human review.

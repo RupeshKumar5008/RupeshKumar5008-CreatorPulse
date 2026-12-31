@@ -6,7 +6,7 @@ function page(id){document.querySelectorAll('.page').forEach(e=>e.hidden=e.id!==
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
 async function request(path,body){let r=await fetch('/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}
 async function run(f){try{await f()}catch(e){message(e.message)}}
-async function refresh(){state=await request('state');if(!state.channels.some(c=>c.id===selected))selected=state.channels[0]?.id||'';render()}
+async function refresh(){state=await request('state');if(typeof renderAgency==='function')renderAgency();if(!state.channels.some(c=>c.id===selected))selected=state.channels[0]?.id||'';render()}
 function channel(){return state.channels.find(c=>c.id===selected)}
 function render(){
  let c=channel(),sel=$('#channelSelect');sel.replaceChildren();state.channels.forEach(x=>{let o=el('option',x.name+' · '+x.platform);o.value=x.id;sel.append(o)});sel.value=selected;
@@ -41,7 +41,7 @@ function reportView(r,container,exportButton){
 $('#channelSelect').onchange=e=>{selected=e.target.value;render()};
 $('#demo').onclick=()=>run(async()=>{let d=await request('demo',{});selected=d.id;await refresh();message('Demo channel loaded.')});
 $('#import').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);run(async()=>{let d=await request('channel',{name:f.get('name'),platform:f.get('platform'),csv:await f.get('csv').text()});selected=d.id;await refresh();e.target.reset();page('overview');message('Channel imported.')})};
-async function generate(mode){if(!channel())return;let b=mode==='ai'?$('#ai'):$('#local');b.disabled=true;message('Generating report…');try{await request('report',{channel_id:selected,mode,consent:mode==='ai'&&$('#consent').checked});await refresh();message('Report saved.')}finally{b.disabled=mode==='ai'&&!state.ai_configured}}
+async function generate(mode){if(!channel())return;let b=mode==='ai'?$('#ai'):$('#local');b.disabled=true;message('Generating report…');try{await request('report',{channel_id:selected,mode,language:$('#language').value,consent:mode==='ai'&&$('#consent').checked});await refresh();message('Report saved.')}finally{b.disabled=mode==='ai'&&!state.ai_configured}}
 $('#local').onclick=()=>run(()=>generate('local'));
 $('#ai').onclick=()=>{if($('#consentLabel').hidden){$('#consentLabel').hidden=false;message('Confirm permission, then select Generate with AI again.');return}if(!$('#consent').checked){message('Please confirm permission first.');return}run(()=>generate('ai'))};
 run(refresh);
