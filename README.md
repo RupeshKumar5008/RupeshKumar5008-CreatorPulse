@@ -53,3 +53,7 @@ Comparisons use simple averages of earlier and recent videos. Video age, format 
 ## Project checks
 
 GitHub Actions runs Python compilation, Studio analysis tests and JavaScript syntax checks on pushes and pull requests.
+
+## Records viewer
+
+Open http://127.0.0.1:8767/viewer from Studio to browse all saved video records and suggestions. The viewer has a channel filter and refresh control. This is a local display without account authentication. It does not enforce separate user permissions. Studio remains a single operator workspace.

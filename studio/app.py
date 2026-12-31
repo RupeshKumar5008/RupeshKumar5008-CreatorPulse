@@ -90,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         p=urlparse(self.path).path
         if p=='/api/state': return self.send(200,state())
-        files={'/':('static/index.html','text/html; charset=utf-8'),'/app.js':('static/app.js','text/javascript'),'/style.css':('static/style.css','text/css'),'/sample.csv':('sample.csv','text/csv')}
+        files={'/viewer':('static/viewer.html','text/html; charset=utf-8'),'/viewer.js':('static/viewer.js','text/javascript'),'/':('static/index.html','text/html; charset=utf-8'),'/app.js':('static/app.js','text/javascript'),'/style.css':('static/style.css','text/css'),'/sample.csv':('sample.csv','text/csv')}
         if p in files:
             f,t=files[p]; return self.send(200,(ROOT/f).read_bytes(),t)
         self.send(404,{'error':'Not found'})
